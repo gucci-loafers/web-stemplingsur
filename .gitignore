@@ -1,0 +1,6 @@
+# Ignore virtual environment, Python cache, and database files
+
+venv/
+__pycache__/
+*.db
+instance/

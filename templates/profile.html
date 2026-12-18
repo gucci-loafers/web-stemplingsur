@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+    <h1 class="greeting">Hi, {{ current_user.username }}! You are currently <span id="state"></span></h1>
+    <p id="status"></p>
+
+    <div class="actions">
+        <button id="check-in-btn">Check in</button>
+        <button id="check-out-btn">Check out</button>
+    </div>
+
+    <div id="calendar"></div>
+    <div id="session-tip" hidden></div>
+
+    <h2>Export your hours</h2>
+    <form action="{{ url_for('export') }}" method="GET" class="export-form">
+        <label>Period
+            <select name="range" id="range">
+                <option value="day">Today</option>
+                <option value="week">This week</option>
+                <option value="month" selected>This month</option>
+                <option value="custom">Custom interval</option>
+            </select>
+        </label>
+
+        <span id="custom-dates" style="display: none;">
+            <label>From <input type="date" name="start"></label>
+            <label>To <input type="date" name="end"></label>
+        </span>
+
+        <label>Format
+            <select name="format">
+                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="csv">CSV (.csv)</option>
+            </select>
+        </label>
+
+        <button type="submit">Download</button>
+    </form>
+
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+    <script>
+        let checkedIn = {{ "true" if checked_in else "false" }};
+
+        const stateEl = document.getElementById("state");
+        const statusEl = document.getElementById("status");
+        const inBtn = document.getElementById("check-in-btn");
+        const outBtn = document.getElementById("check-out-btn");
+
+        function updateUI(message) {
+            stateEl.textContent = checkedIn ? "working" : "not working";
+            statusEl.textContent = message || "";
+            inBtn.disabled = checkedIn;
+            outBtn.disabled = !checkedIn;
+        }
+
+        async function send(url) {
+            const response = await fetch(url, { method: "POST" });
+            const data = await response.json();
+            if (!response.ok) {
+                statusEl.textContent = data.error;
+                return null;
+            }
+            return data;
+        }
+
+        inBtn.addEventListener("click", async () => {
+            const data = await send("/api/check-in");
+            if (data) {
+                checkedIn = true;
+                updateUI("Checked in at " + data.time);
+                calendar.refetchEvents();
+            }
+        });
+
+        outBtn.addEventListener("click", async () => {
+            const data = await send("/api/check-out");
+            if (data) {
+                checkedIn = false;
+                updateUI("Checked out. You worked " + data.hours + " hours.");
+                calendar.refetchEvents();
+            }
+        });
+
+                const isMobile = window.innerWidth < 600;
+
+        // 260 minutes -> "4h 20min"
+        function formatDuration(ms) {
+            const total = Math.round(ms / 60000);
+            const h = Math.floor(total / 60);
+            const m = total % 60;
+            if (h === 0) return m + "min";
+            if (m === 0) return h + "h";
+            return h + "h " + m + "min";
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+        }
+
+        // ----- Tooltip shown when you click a session -----
+        const tip = document.getElementById("session-tip");
+
+        function hideTip() {
+            tip.hidden = true;
+        }
+
+        // Place the card under an element, kept inside the screen
+        function placeTip(el) {
+            const rect = el.getBoundingClientRect();
+            const w = tip.offsetWidth;
+            const h = tip.offsetHeight;
+            const left = Math.max(8, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - 8));
+            let top = rect.bottom + 8;
+            if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
+            tip.style.left = left + "px";
+            tip.style.top = Math.max(8, top) + "px";
+        }
+
+        // One session: date, started, finished
+        function showTip(event, el) {
+            const start = event.start;
+            const end = event.end;
+            const day = start.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+
+            tip.innerHTML =
+                '<div class="tip-day">' + day + '</div>' +
+                '<div class="tip-row"><span>Started</span><b>' + formatTime(start) + '</b></div>' +
+                '<div class="tip-row"><span>Finished</span><b>' + (end ? formatTime(end) : "Still working") + '</b></div>';
+
+            tip.hidden = false;
+            placeTip(el);
+        }
+
+        // A whole day: every session, plus the total
+        function showDay(date, el) {
+            const sessions = calendar.getEvents()
+                .filter(ev => ev.start.toDateString() === date.toDateString())
+                .sort((a, b) => a.start - b.start);
+
+            const day = date.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+            let total = 0;
+            let rows = "";
+
+            sessions.forEach(ev => {
+                const ms = ev.end ? ev.end - ev.start : 0;
+                total += ms;
+                rows +=
+                    '<div class="tip-row">' +
+                    '<span>' + formatTime(ev.start) + ' – ' + (ev.end ? formatTime(ev.end) : '…') + '</span>' +
+                    '<b>' + (ev.end ? formatDuration(ms) : 'Working…') + '</b>' +
+                    '</div>';
+            });
+
+            tip.innerHTML =
+                '<div class="tip-day">' + day + '</div>' +
+                '<div class="tip-list">' + rows + '</div>' +
+                '<div class="tip-row tip-total"><span>Total</span><b>' + formatDuration(total) + '</b></div>';
+
+            tip.hidden = false;
+            placeTip(el);
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!tip.contains(e.target) && !e.target.closest(".fc-event, .fc-daygrid-day, .fc-more-link")) hideTip();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") hideTip();
+        });
+        window.addEventListener("scroll", hideTip, true);
+
+        const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+            initialView: isMobile ? "listMonth" : "dayGridMonth",
+            firstDay: 1,
+            displayEventTime: false,
+            headerToolbar: isMobile
+                ? { left: "prev,next", center: "title", right: "today" }
+                : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek" },
+            events: "/api/sessions",
+
+                        dayMaxEvents: 2,   // show at most 2 sessions per day in the month grid, then "+N more"
+
+            // Clicking "+N more" opens the day card instead of FullCalendar's own popover
+            moreLinkClick: function (info) {
+                showDay(info.date, info.jsEvent.target);
+            },
+
+            // Clicking a day that has more than 2 sessions opens the same card
+            dateClick: function (info) {
+                const count = calendar.getEvents()
+                    .filter(ev => ev.start.toDateString() === info.date.toDateString()).length;
+                if (count > 2) showDay(info.date, info.dayEl);
+            },
+
+            eventContent: function (arg) {
+                const span = document.createElement("span");
+                span.className = "dur";
+                const { start, end } = arg.event;
+                span.textContent = end ? formatDuration(end - start) : "Working…";
+                return { domNodes: [span] };
+            },
+
+            eventClick: function (info) {
+                info.jsEvent.preventDefault();
+                showTip(info.event, info.el);
+            },
+            datesSet: hideTip
+        });
+        calendar.render();
+
+        const rangeSelect = document.getElementById("range");
+        const customDates = document.getElementById("custom-dates");
+        rangeSelect.addEventListener("change", () => {
+            customDates.style.display = rangeSelect.value === "custom" ? "flex" : "none";
+        });
+
+        updateUI();
+    </script>
+{% endblock %}
