@@ -396,16 +396,6 @@ h2 {
     }
 }
 
-.greeting {
-    font-size: 1.4rem;
-    line-height: 1.3;
-    margin: 0 0 8px;
-}
-
-/* Highlight the state in white so it stands out from the blue text */
-#state {
-    color: #ffffff;
-}
 
 /* Hide the feedback line when it has no message, so it takes no space */
 #status:empty {
@@ -506,4 +496,11 @@ h2 {
 
 ::-webkit-scrollbar-corner {
     background: transparent;
+}
+
+#check-in-btn.running:disabled {
+    opacity: 1;
+    cursor: default;
+    font-variant-numeric: tabular-nums;   /* equal-width digits, so the text doesn't jiggle */
+    letter-spacing: 0.04em;
 }

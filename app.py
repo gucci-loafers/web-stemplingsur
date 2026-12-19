@@ -101,7 +101,10 @@ def logout():
 @login_required
 def profile():
     open_session = WorkSession.query.filter_by(user_id=current_user.id, check_out=None).first()
-    return render_template("profile.html", checked_in=open_session is not None)
+    elapsed = 0
+    if open_session:
+        elapsed = int((now() - open_session.check_in).total_seconds())
+    return render_template("profile.html", checked_in=open_session is not None, elapsed=elapsed)
 
 
 @app.route("/api/check-in", methods=["POST"])
