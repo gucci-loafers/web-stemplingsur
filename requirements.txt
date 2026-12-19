@@ -1,5 +1,6 @@
 flask
 flask-sqlalchemy
+sqlalchemy<2.1
 flask-login
 gunicorn
 openpyxl
