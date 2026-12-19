@@ -307,15 +307,15 @@ h2 {
 #calendar {
     margin-top: 30px;
     background: #191c22;
-    border-radius: 16px;
+    border-radius: 14px;
     padding: 14px;
 
     --fc-page-bg-color: #191c22;
     --fc-neutral-bg-color: #20242c;
-    --fc-border-color: #2a303b;
+    --fc-border-color: #3f4859;
     --fc-today-bg-color: rgba(68, 150, 188, 0.14);
     --fc-event-bg-color: #4496bc;
-    --fc-event-border-color: #4496bc;
+    --fc-event-border-color: hsl(199, 47%, 50%);
     --fc-event-text-color: #101216;
     --fc-list-event-hover-bg-color: #20242c;
     --fc-button-bg-color: #20242c;
@@ -358,7 +358,10 @@ h2 {
 }
 
 #calendar .fc-col-header-cell-cushion,
-#calendar .fc-daygrid-day-number,
+#calendar .fc-daygrid-day-number {
+    color: #4496bc;
+    font-size: 0.85rem;
+}
 #calendar .fc-list-day-text,
 #calendar .fc-list-day-side-text {
     color: #ffffff;
@@ -407,7 +410,9 @@ h2 {
 }
 
 #calendar .dur {
+    color: #ffffff;
     font-weight: 600;
+    font-size: 0.75rem;
 }
 
 #session-tip {
@@ -503,4 +508,16 @@ h2 {
     cursor: default;
     font-variant-numeric: tabular-nums;   /* equal-width digits, so the text doesn't jiggle */
     letter-spacing: 0.04em;
+}
+
+#calendar .fc-more-link {
+    color: #ffffffc8;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#calendar .fc-more-link:hover {
+    color: #ffffff;
+    text-decoration: none;
 }

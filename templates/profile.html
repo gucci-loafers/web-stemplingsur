@@ -201,6 +201,8 @@
         const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
             initialView: isMobile ? "listMonth" : "dayGridMonth",
             firstDay: 1,
+            showNonCurrentDates: false,
+            fixedWeekCount: false,
             displayEventTime: false,
             headerToolbar: isMobile
                 ? { left: "prev,next", center: "title", right: "today" }
